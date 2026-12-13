@@ -1,13 +1,26 @@
 #!/bin/sh
-# Installs the bridge as a LaunchAgent and writes the firmware's token header.
-# Flash afterwards with:  cd firmware && pio run -t upload
+# Installs the bridge as a LaunchAgent and prints a pairing code for the Cardputer.
+#   ./setup.sh        install (or update) and start the bridge
+#   ./setup.sh pair   only print a new pairing code (valid 10 minutes, one use)
 set -e
 cd "$(dirname "$0")"
 ROOT=$(pwd)
 CONF="$HOME/.config/openbot-cardputer"
-mkdir -p "$CONF"
-[ -f "$CONF/token" ] || { openssl rand -hex 16 > "$CONF/token"; chmod 600 "$CONF/token"; }
-printf '#pragma once\n#define BRIDGE_TOKEN "%s"\n' "$(cat "$CONF/token")" > firmware/src/secrets.h
+if [ "$1" = pair ]; then
+  echo "codigo de pareamento: $(/usr/bin/python3 bridge/bridge.py pair)"
+  exit
+fi
+mkdir -p "$CONF/avatar-build"
+for t in whisper-cli ffmpeg node; do
+  command -v $t >/dev/null || { echo "falta $t: brew install whisper-cpp ffmpeg node"; exit 1; }
+done
+MODEL="${WHISPER_MODEL:-$HOME/.local/share/whisper/ggml-large-v3-turbo.bin}"
+if [ ! -f "$MODEL" ]; then
+  echo "baixando o modelo do whisper (1,6 GB) para $MODEL"
+  mkdir -p "$(dirname "$MODEL")"
+  curl -L --fail -o "$MODEL.part" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin
+  mv "$MODEL.part" "$MODEL"
+fi
 
 # Avatar renderer: OpenBot's own avatar library (bloub + solid), taken from the installed app.
 APP=/Applications/OpenBot.app/Contents/Resources/app.asar
@@ -28,6 +41,7 @@ cat > "$PLIST" <<P
   <key>Label</key><string>com.openbot.cardputer-bridge</string>
   <key>ProgramArguments</key><array><string>/usr/bin/python3</string><string>$ROOT/bridge/bridge.py</string></array>
   <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin</string>
+    <key>WHISPER_MODEL</key><string>$MODEL</string>
     <key>WHISPER_PROMPT</key><string>${WHISPER_PROMPT:-OpenBot, Cardputer, Home Assistant.}</string></dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -37,4 +51,6 @@ cat > "$PLIST" <<P
 P
 launchctl bootout "gui/$(id -u)/com.openbot.cardputer-bridge" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "bridge rodando (log: $CONF/bridge.log); token em firmware/src/secrets.h"
+sleep 1
+echo "bridge rodando (log: $CONF/bridge.log)"
+echo "codigo de pareamento: $(/usr/bin/python3 bridge/bridge.py pair)"

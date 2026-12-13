@@ -11,11 +11,15 @@
 #include <Preferences.h>
 #include <LittleFS.h>
 #include <vector>
-#include "secrets.h"
-
-#ifndef BRIDGE_TOKEN
-#error "Run ./setup.sh first: it writes src/secrets.h with BRIDGE_TOKEN"
+#if __has_include("secrets.h")
+#include "secrets.h"  // optional: a token built in (otherwise the device pairs with the bridge)
 #endif
+#ifndef BRIDGE_TOKEN
+#define BRIDGE_TOKEN ""
+#endif
+
+#define FW_VERSION "0.1.0"
+String token;  // the bridge's token: from pairing (NVS), else BRIDGE_TOKEN
 
 static const uint32_t RATE = 16000;
 static const int W = 240, H = 135, LINE_H = 13, INPUT_Y = H - LINE_H - 1;
@@ -226,7 +230,7 @@ int bridgeOnce(const char* method, const String& path, const String& body, Strin
   http.setConnectTimeout(1500);  // LAN: an answer takes milliseconds
   http.setTimeout(timeout);
   http.begin(baseUrl() + path);
-  http.addHeader("Authorization", "Bearer " BRIDGE_TOKEN);
+  http.addHeader("Authorization", "Bearer " + token);
   int code = strcmp(method, "POST") == 0 ? http.POST(body) : http.GET();
   out = code > 0 ? http.getString() : http.errorToString(code);
   http.end();
@@ -290,12 +294,14 @@ bool findBridge() {
 }
 
 void ensureAvatar(int i);
+void pair();
 void nextAgent();
 void loadHistory();
 
 void loadAgents() {
   String out;
   int code = bridge("GET", "/agents", "", out);
+  if (code == 401) { pair(); code = bridge("GET", "/agents", "", out); }
   if (code != 200) { say("Bridge: " + out, C_ERR); return; }
   agents.clear();
   int s = 0;
@@ -343,7 +349,7 @@ void ensureAvatar(int i) {
     HTTPClient http;
     http.setTimeout(30000);
     http.begin(baseUrl() + "/avatar?agent=" + id + "&mood=" + MOODS[m]);
-    http.addHeader("Authorization", "Bearer " BRIDGE_TOKEN);
+    http.addHeader("Authorization", "Bearer " + token);
     bool ok = http.GET() == 200;
     int left = ok ? http.getSize() : 0;
     String path = dir + "/" + MOODS[m] + ".dlt";
@@ -413,7 +419,7 @@ void talk() {
   WiFiClient c;
   if (!c.connect(host.c_str(), port, 3000)) { say("Bridge fora do ar", C_ERR); return; }
   c.print("POST /voice?agent=" + agents[agentIdx].id + " HTTP/1.1\r\nHost: " + host +
-          "\r\nAuthorization: Bearer " BRIDGE_TOKEN "\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n");
+          "\r\nAuthorization: Bearer " + token + "\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n");
   M5.Speaker.end();
   M5.Mic.begin();
   recording = true;
@@ -466,7 +472,7 @@ void speak(const String& agent, const String& delivery) {
   HTTPClient http;
   http.setTimeout(60000);
   http.begin(baseUrl() + "/speak?agent=" + agent + "&delivery=" + delivery);
-  http.addHeader("Authorization", "Bearer " BRIDGE_TOKEN);
+  http.addHeader("Authorization", "Bearer " + token);
   status = "falando";
   speaking = true;
   draw();
@@ -570,7 +576,13 @@ void serialProvision() {
       delay(200);
       ESP.restart();
     }
+    if (line.startsWith("TOKEN ")) {  // the bridge's token, instead of pairing
+      token = line.substring(6);
+      prefs.begin("cp", false); prefs.putString("token", token); prefs.end();
+      Serial.println("token salvo");
+    }
     if (line == "STATUS") {
+      Serial.printf("firmware %s\n", FW_VERSION);
       Serial.printf("wifi status %d ip %s gw %s rssi %d bridge %s:%u\n", WiFi.status(), WiFi.localIP().toString().c_str(),
                     WiFi.gatewayIP().toString().c_str(), WiFi.RSSI(), host.c_str(), port);
       Serial.printf("display %dx%d rotation %d board %d\n", M5.Display.width(), M5.Display.height(), M5.Display.getRotation(), (int)M5.getBoard());
@@ -711,12 +723,35 @@ bool connectWifi() {
   return false;
 }
 
+// Gets the bridge's token with the one-time code that `./setup.sh pair` shows on the Mac.
+void pair() {
+  for (;;) {
+    String code = readLine("Codigo de pareamento (no Mac: ./setup.sh pair)", false);
+    code.trim();
+    HTTPClient http;
+    http.setConnectTimeout(1500);
+    http.begin(baseUrl() + "/pair?code=" + code);
+    int st = http.POST("");
+    String out = st > 0 ? http.getString() : http.errorToString(st);
+    http.end();
+    if (st == 200 && out.length() >= 16) {
+      token = out;
+      prefs.begin("cp", false); prefs.putString("token", token); prefs.end();
+      say("Pareado com o bridge.");
+      return;
+    }
+    say("Pareamento: " + out, C_ERR);
+    delay(1500);
+  }
+}
+
 void connectAll() {
   WiFi.mode(WIFI_STA);
   while (!connectWifi()) { wifiSetup(); }
   MDNS.begin("cardputer-openbot");
   if (!findBridge()) { say("Nao achei o bridge no Mac. Rode o bridge ou use /host IP", C_ERR); return; }
   say("Bridge em " + host + ":" + String(port));
+  if (!token.length()) pair();
   loadAgents();
 }
 
@@ -803,7 +838,10 @@ void setup() {
   fsOk = LittleFS.begin(true);
   if (fsOk) removeFiles("/av", ".bin");  // faces in the old uncompressed format (1.4 MB each)
   Serial.printf("fs %d, heap livre %u\n", fsOk, ESP.getFreeHeap());
-  say("OpenBot Cardputer");
+  prefs.begin("cp", true);
+  token = prefs.getString("token", BRIDGE_TOKEN);
+  prefs.end();
+  say("OpenBot Cardputer " FW_VERSION);
   connectAll();
 }
 

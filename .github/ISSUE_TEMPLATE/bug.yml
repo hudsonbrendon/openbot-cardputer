@@ -1,0 +1,30 @@
+name: Bug report / Relatar um problema
+description: Something does not work as described / Algo não funciona como descrito
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / O que aconteceu
+      description: What you did, what you expected, and what you saw instead. / O que você fez, o que esperava e o que viu.
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version / Versão do firmware
+      description: Shown on the screen at boot, or `STATUS` over USB serial. / Aparece na tela ao ligar, ou `STATUS` pela serial USB.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: OpenBot and macOS versions / Versões do OpenBot e do macOS
+      placeholder: "OpenBot 0.82, macOS 15.2"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The bridge log (`~/.config/openbot-cardputer/bridge.log`) and the USB serial output, if you have them. Remove tokens and passwords. / O log do bridge e a saída serial USB, se tiver. Tire tokens e senhas.
+      render: text

@@ -1,0 +1,48 @@
+# Every push to main and every pull request: the firmware builds (with no token baked in, as
+# released) and the bridge passes its checks.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    name: Firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/platformio.ini') }}
+      - run: pip install platformio
+      - run: pio run -d firmware -e cardputer
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: |
+            firmware/.pio/build/cardputer/firmware.bin
+            firmware/.pio/build/cardputer/bootloader.bin
+            firmware/.pio/build/cardputer/partitions.bin
+  bridge:
+    name: Bridge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: pip install ruff && ruff check bridge
+      - name: Bridge tests (fake OpenBot; voice needs macOS and is skipped here)
+        run: python3 bridge/test_bridge.py
+      - name: Avatar renderer parses
+        run: node --check bridge/avatar/render.mjs && node --check bridge/avatar/entry.js
+      - run: sh -n setup.sh

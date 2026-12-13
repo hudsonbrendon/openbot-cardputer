@@ -1,0 +1,45 @@
+# A tag vX.Y.Z makes a release: the firmware built from the tagged sources, as one image to
+# write at 0x0 (first install) and as the app alone (updates that keep Wi-Fi and pairing),
+# with that version's part of CHANGELOG.md as the release text.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/platformio.ini') }}
+      - run: pip install platformio esptool
+      - name: The tag is the firmware's version, and the changelog has it
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          grep -q "#define FW_VERSION \"$v\"" firmware/src/main.cpp
+          awk -v v="$v" '/^## /{on = index($0, "[" v "]") > 0; next} on' CHANGELOG.md > notes.md
+          test -s notes.md
+      - run: pio run -d firmware -e cardputer
+      - name: Images
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          b=firmware/.pio/build/cardputer
+          mkdir dist
+          esptool --chip esp32s3 merge-bin -o dist/openbot-cardputer-$v-full.bin \
+            0x0 $b/bootloader.bin 0x8000 $b/partitions.bin \
+            0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
+            0x10000 $b/firmware.bin
+          cp $b/firmware.bin dist/openbot-cardputer-$v-app.bin
+          (cd dist && sha256sum *.bin > SHA256SUMS)
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "OpenBot Cardputer ${GITHUB_REF_NAME#v}" --notes-file notes.md dist/*

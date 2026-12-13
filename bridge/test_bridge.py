@@ -1,7 +1,8 @@
-"""Run: python3 bridge/test_bridge.py  (needs say, ffmpeg, whisper-cli; no OpenBot)."""
+"""Run: python3 bridge/test_bridge.py  (no OpenBot needed; the voice part runs only where say + whisper-cli exist)."""
 import http.client
 import json
 import os
+import shutil
 import sys
 import tempfile
 import threading
@@ -14,9 +15,13 @@ sys.path.insert(0, os.path.dirname(__file__))
 import bridge  # noqa: E402
 
 # face frames: delta() must give back the exact frames (still face, moving eyes, full change)
-import array, random  # noqa: E402
+import array  # noqa: E402
+import random  # noqa: E402
+
 still = array.array("H", [0x0841] * bridge.FRAME)
-moved = array.array("H", still); moved[100:140] = array.array("H", [0xFFFF] * 40); moved[4095] = 1
+moved = array.array("H", still)
+moved[100:140] = array.array("H", [0xFFFF] * 40)
+moved[4095] = 1
 noise = array.array("H", (random.randrange(65536) for _ in range(bridge.FRAME)))
 raw = (still + moved + still + noise + still).tobytes()
 assert bridge.undelta(bridge.delta(raw)) == raw
@@ -74,9 +79,22 @@ def call(method, path, body=None, headers=None):
 
 assert call("GET", "/agents", headers={"Authorization": "Bearer nope"})[0] == 401
 assert call("GET", "/agents") == (200, b"a1\tPersonal\n")
+
+# pairing: a wrong code is refused, the right one gives the token once
+code = bridge.new_pair_code()
+assert call("POST", "/pair?code=000000" if code != "000000" else "/pair?code=111111", headers={"Authorization": ""})[0] == 403
+assert call("POST", f"/pair?code={code}", headers={"Authorization": ""}) == (200, bridge.TOKEN.encode())
+assert call("POST", f"/pair?code={code}", headers={"Authorization": ""})[0] == 403
+code = bridge.new_pair_code()
+for _ in range(5):
+    call("POST", "/pair?code=x", headers={"Authorization": ""})
+assert call("POST", f"/pair?code={code}", headers={"Authorization": ""})[0] == 403  # locked after 5 misses
 assert call("POST", "/ask?agent=a1", "acende a luz".encode()) == (200, b"d1")
 assert sent[-1]["text"].startswith("acende a luz")
 assert call("GET", "/job?agent=a1&delivery=d1") == (200, "completed\nFeito. Luz da sala ligada.".encode())
+
+if not (shutil.which("say") and shutil.which("whisper-cli")):
+    sys.exit(print("ok (voice skipped: no say/whisper-cli)"))
 
 # voice: spoken phrase -> chunked PCM, like the firmware sends it
 pcm = bridge.tts("Acende a luz do escritório.")

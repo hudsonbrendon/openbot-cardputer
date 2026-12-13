@@ -12,6 +12,7 @@ Replies are plain text (no JSON) so the firmware needs no parser:
   GET  /job?agent=ID&delivery=D     -> first line status, rest = answer
   GET  /speak?agent=ID&delivery=D   -> raw PCM s16le 16 kHz mono of the answer
   POST /new?agent=ID                -> "ok" (new chat)
+  POST /pair?code=C                 -> the token, for the one-time code `bridge.py pair` prints (no token needed)
   GET  /history?agent=ID           -> last messages of the agent's chat, each "u" (you) or "a" (agent)
                                        + text, separated by \x1e
   GET  /avatar?agent=ID[&mood=M]    -> cache key, or 64x64 RGB565 frames of the agent's avatar in mood M
@@ -28,6 +29,7 @@ import sqlite3
 import struct
 import subprocess
 import threading
+import time
 import sys
 import tempfile
 import urllib.error
@@ -62,6 +64,45 @@ RATE = 16000
 MAX_AUDIO = RATE * 2 * 60  # 60 s
 # whisper.cpp says these over silence or noise
 HALLUCINATIONS = ("amara.org", "legendas pela comunidade", "obrigado por assistir", "inscreva-se")
+
+
+PAIR_TTL = 600  # s a pairing code stays valid
+PAIR_TRIES = 5  # wrong codes before it is thrown away
+pair_lock = threading.Lock()
+pair_misses, pair_seen = 0, 0.0  # wrong tries for the code written at time pair_seen
+
+
+def new_pair_code():
+    """A fresh 6-digit code for pairing a Cardputer; replaces the previous one."""
+    global pair_misses
+    code = f"{secrets.randbelow(10**6):06d}"
+    f = CONF / "pair"
+    CONF.mkdir(parents=True, exist_ok=True)
+    f.write_text(code)
+    f.chmod(0o600)
+    pair_misses = 0
+    return code
+
+
+def redeem_pair_code(code):
+    """The token if code is the current pairing code (then used up), else None."""
+    global pair_misses, pair_seen
+    f = CONF / "pair"
+    with pair_lock:
+        if not f.exists():
+            return None
+        if f.stat().st_mtime != pair_seen:  # a new code (written by `bridge.py pair`, another process)
+            pair_misses, pair_seen = 0, f.stat().st_mtime
+        if time.time() - f.stat().st_mtime > PAIR_TTL:
+            f.unlink()
+            return None
+        if hmac.compare_digest(code.encode(), f.read_text().strip().encode()):
+            f.unlink()
+            return bridge_token()
+        pair_misses += 1
+        if pair_misses >= PAIR_TRIES:  # no guessing 1 in a million five times
+            f.unlink()
+        return None
 
 
 def bridge_token():
@@ -318,10 +359,13 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(n)
 
     def route(self, method):
+        url = urlparse(self.path)
+        if method == "POST" and url.path == "/pair":
+            tok = redeem_pair_code(parse_qs(url.query).get("code", [""])[0])
+            return self.reply(200, tok) if tok else self.reply(403, "codigo invalido ou vencido (rode ./setup.sh pair)")
         auth = self.headers.get("Authorization", "")
         if not hmac.compare_digest(auth.encode(), f"Bearer {TOKEN}".encode()):
             return self.reply(401, "token invalido")
-        url = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         agent, delivery = q.get("agent", ""), q.get("delivery", "")
         try:
@@ -376,6 +420,10 @@ TOKEN = ""
 
 
 def main():
+    if sys.argv[1:] == ["pair"]:
+        bridge_token()
+        print(new_pair_code())
+        return
     global TOKEN
     TOKEN = bridge_token()
     # Bonjour ad so the Cardputer finds the Mac without a fixed IP.

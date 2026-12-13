@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="160" viewBox="0 0 170 160" role="img" aria-label="OpenBot Cardputer">
+<defs>
+  <radialGradient id="fur" cx="40%" cy="35%" r="75%">
+    <stop offset="0" stop-color="#ffc061"/><stop offset=".6" stop-color="#ff9420"/><stop offset="1" stop-color="#e46a06"/>
+  </radialGradient>
+  <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+<g>
+  <rect x="10" y="16" width="150" height="128" rx="16" fill="#3a3f48" stroke="#4b515c" stroke-width="2"/>
+  <rect x="20" y="26" width="130" height="64" rx="7" fill="#0b0d12"/>
+  <rect x="28" y="34" width="44" height="44" rx="13" fill="url(#fur)"/>
+  <rect x="28" y="34" width="44" height="44" rx="13" fill="url(#shine)"/>
+  <ellipse cx="43" cy="60" rx="3.6" ry="6.4" transform="rotate(14 43 60)" fill="#fff6e8"/>
+  <ellipse cx="58" cy="57" rx="3.6" ry="6.4" transform="rotate(14 58 57)" fill="#fff6e8"/>
+  <line x1="80" y1="32" x2="80" y2="84" stroke="#5a6bff" stroke-width="1.6"/>
+  <rect x="86" y="38" width="54" height="5" rx="2.5" fill="#d9dde6"/>
+  <rect x="86" y="49" width="40" height="5" rx="2.5" fill="#7cc8ff"/>
+  <rect x="86" y="60" width="50" height="5" rx="2.5" fill="#d9dde6"/>
+  <rect x="86" y="73" width="6" height="7" rx="1" fill="#7cc8ff"/>
+  <rect x="22.0" y="98" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="34.6" y="98" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="47.2" y="98" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="59.8" y="98" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="72.4" y="98" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="85.0" y="98" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="97.6" y="98" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="110.2" y="98" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="122.8" y="98" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="135.4" y="98" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="22.0" y="108" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="34.6" y="108" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="47.2" y="108" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="59.8" y="108" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="72.4" y="108" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="85.0" y="108" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="97.6" y="108" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="110.2" y="108" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="122.8" y="108" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="135.4" y="108" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="22.0" y="118" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="34.6" y="118" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="47.2" y="118" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="59.8" y="118" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="72.4" y="118" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="85.0" y="118" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="97.6" y="118" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="110.2" y="118" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="122.8" y="118" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="135.4" y="118" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="22.0" y="128" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="34.6" y="128" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="47.2" y="128" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="59.8" y="128" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="72.4" y="128" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="85.0" y="128" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="97.6" y="128" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="110.2" y="128" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="122.8" y="128" width="9.6" height="7" rx="1.8" fill="#5b626e"/><rect x="135.4" y="128" width="9.6" height="7" rx="1.8" fill="#5b626e"/>
+</g>
+</svg>

@@ -1,0 +1,11 @@
+name: Feature request / Sugerir uma melhoria
+description: An idea for the Cardputer client or the bridge / Uma ideia para o cliente ou para o bridge
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like / O que você gostaria
+      description: What you want to do from the Cardputer, and why. / O que você quer fazer pelo Cardputer, e por quê.
+    validations:
+      required: true
